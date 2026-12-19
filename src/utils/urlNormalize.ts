@@ -44,10 +44,17 @@ export function normalizeUrl(raw: string): { normalizedLink: string; domain: str
     .replace(/^hxxps?:\/\//i, (m) => m.toLowerCase().replace('hxxp', 'http'))
     .replace(/\[\.\]/g, '.');
 
+  if (/\s/.test(cleaned) || !cleaned.includes('.')) {
+    return { normalizedLink: '', domain: '' };
+  }
+
   const candidate = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
 
   try {
     const parsed = new URL(candidate);
+    if (!parsed.hostname || !parsed.hostname.includes('.')) {
+      return { normalizedLink: '', domain: '' };
+    }
     const hostname = parsed.hostname.toLowerCase().replace(/^www\./, '');
     let pathname = parsed.pathname.toLowerCase().replace(/\/+$/, '');
     if (pathname === '/') pathname = '';
@@ -71,8 +78,12 @@ export function normalizeUrl(raw: string): { normalizedLink: string; domain: str
       .toLowerCase()
       .replace(/^https?:\/\//, '')
       .replace(/^www\./, '')
-      .replace(/\/+$/, '');
-    const domainPart = fallback.split(/[/?#]/)[0] || '';
+      .replace(/\/+$/, '')
+      .trim();
+    const domainPart = (fallback.split(/[/?#]/)[0] || '').trim();
+    if (!domainPart.includes('.')) {
+      return { normalizedLink: '', domain: '' };
+    }
     return { normalizedLink: fallback, domain: domainPart };
   }
 }

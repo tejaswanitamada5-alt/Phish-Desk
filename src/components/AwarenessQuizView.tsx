@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { QUIZ_QUESTIONS } from '../data/seedData';
 import { QuizResult } from '../types';
@@ -10,6 +10,12 @@ interface AwarenessQuizViewProps {
 }
 
 const QUIZ_BANNER = '/src/assets/images/scam_quiz_study_1797655790093.jpg';
+
+function rotatedOptions(options: string[], seedIndex: number): string[] {
+  if (options.length <= 1) return options;
+  const shift = (seedIndex * 2 + 1) % options.length;
+  return [...options.slice(shift), ...options.slice(0, shift)];
+}
 
 export function AwarenessQuizView({
   bestResult,
@@ -26,6 +32,10 @@ export function AwarenessQuizView({
   const [imageError, setImageError] = useState(false);
 
   const q = QUIZ_QUESTIONS[currentIndex];
+  const displayOptions = useMemo(
+    () => rotatedOptions(q.redFlagOptions, currentIndex),
+    [q.redFlagOptions, currentIndex]
+  );
   const isCorrect =
     selectedVerdict === q.correctAnswer && selectedReason === q.primaryRedFlag;
 
@@ -230,7 +240,7 @@ export function AwarenessQuizView({
             2. Which clue matters most?
           </p>
           <div className="space-y-2">
-            {q.redFlagOptions.map((opt) => {
+            {displayOptions.map((opt) => {
               const active = selectedReason === opt;
               return (
                 <button

@@ -42,7 +42,14 @@ export function TrendsDashboardView({
     return { confirmed, suspicious, safe, pending, sightings, avgRisk };
   }, [reports]);
 
-  // 10-day timeline counts
+  const toLocalDateKey = (date: Date): string => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+  // 10-day timeline counts using local calendar dates
   const timeline = useMemo(() => {
     const days: Array<{ key: string; label: string; scam: number; other: number }> = [];
     const now = new Date();
@@ -50,13 +57,15 @@ export function TrendsDashboardView({
       const d = new Date(now);
       d.setHours(0, 0, 0, 0);
       d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
+      const key = toLocalDateKey(d);
       const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       days.push({ key, label, scam: 0, other: 0 });
     }
     const indexMap = new Map(days.map((d, idx) => [d.key, idx]));
     for (const r of reports) {
-      const key = r.submittedAt.slice(0, 10);
+      const parsed = new Date(r.submittedAt);
+      if (Number.isNaN(parsed.getTime())) continue;
+      const key = toLocalDateKey(parsed);
       const idx = indexMap.get(key);
       if (idx !== undefined) {
         if (r.verdict === 'scam') days[idx].scam += 1;
@@ -213,7 +222,7 @@ export function TrendsDashboardView({
                 </span>
                 <div
                   className="w-full max-w-[36px] rounded-t-sm overflow-hidden flex flex-col justify-end bg-[#F1F3F6]"
-                  style={{ height: total > 0 ? `${Math.max(12, totalPct)}%` : '2px' }}
+                  style={{ height: total > 0 ? `${Math.max(12, Math.round(totalPct * 0.84))}%` : '2px' }}
                   title={`${d.label}: ${d.scam} confirmed scams, ${d.other} other`}
                 >
                   {d.other > 0 && (

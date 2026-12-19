@@ -73,10 +73,13 @@ const INSTITUTIONAL_CLAIMS = [
   'payroll',
   'hr department',
   'recruiting',
+  'recruiter',
   'talent acquisition',
-  'scholarship committee',
+  'scholarship',
+  'internship',
+  'tuition',
   'career services',
-  'tuition office',
+  'grant',
 ];
 
 const RULES: RuleDefinition[] = [
@@ -203,6 +206,10 @@ const RULES: RuleDefinition[] = [
         /[a-z0-9]+-[a-z0-9]+-[a-z0-9]+\./i,
       ];
       for (const raw of allUrls) {
+        if (/^https?:\/\/[^/\s]+@[^/\s]+/i.test(raw)) {
+          hits.push('Embedded @ redirect trick');
+          continue;
+        }
         const host = extractHost(raw.toLowerCase());
         if (!host || host.endsWith('.edu') || host.endsWith('.gov')) continue;
         if (spoofPatterns.some((p) => p.test(host))) {

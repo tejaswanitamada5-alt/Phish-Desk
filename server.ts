@@ -31,6 +31,53 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', aiConfigured: Boolean(getGeminiClient()) });
 });
 
+function extractJsonObject(raw: string): Record<string, unknown> {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+  return JSON.parse(cleaned) as Record<string, unknown>;
+}
+
+function normalizeAiResponse(raw: Record<string, unknown>) {
+  const verdict = raw.suggestedVerdict;
+  const confidence = raw.confidence;
+  return {
+    suggestedVerdict:
+      verdict === 'safe' || verdict === 'suspicious' || verdict === 'scam'
+        ? verdict
+        : 'suspicious',
+    confidence:
+      confidence === 'low' || confidence === 'medium' || confidence === 'high'
+        ? confidence
+        : 'medium',
+    summary:
+      typeof raw.summary === 'string' && raw.summary.trim()
+        ? raw.summary.trim()
+        : 'Analysis completed. Review the warning signs below.',
+    tactics: Array.isArray(raw.tactics)
+      ? raw.tactics.filter((t): t is string => typeof t === 'string' && Boolean(t.trim())).slice(0, 6)
+      : [],
+    explanations: Array.isArray(raw.explanations)
+      ? raw.explanations
+          .filter(
+            (e): e is { signal: string; detail: string } =>
+              Boolean(e) &&
+              typeof e === 'object' &&
+              typeof (e as Record<string, unknown>).signal === 'string' &&
+              typeof (e as Record<string, unknown>).detail === 'string'
+          )
+          .slice(0, 8)
+      : [],
+    recommendedActions: Array.isArray(raw.recommendedActions)
+      ? raw.recommendedActions
+          .filter((a): a is string => typeof a === 'string' && Boolean(a.trim()))
+          .slice(0, 5)
+      : [],
+  };
+}
+
 app.post('/api/analyze', async (req, res) => {
   const ai = getGeminiClient();
   if (!ai) {
@@ -40,7 +87,10 @@ app.post('/api/analyze', async (req, res) => {
     return;
   }
 
-  const body = req.body as Record<string, unknown>;
+  const body =
+    req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? (req.body as Record<string, unknown>)
+      : {};
   const message = typeof body.message === 'string' ? body.message.trim().slice(0, 4000) : '';
   const link = typeof body.link === 'string' ? body.link.trim().slice(0, 600) : '';
   const sender = typeof body.sender === 'string' ? body.sender.trim().slice(0, 300) : '';
@@ -158,7 +208,7 @@ app.post('/api/analyze', async (req, res) => {
       return;
     }
 
-    const parsed = JSON.parse(raw);
+    const parsed = normalizeAiResponse(extractJsonObject(raw));
     res.json({ analysis: parsed, analyzedAt: new Date().toISOString() });
   } catch (err: unknown) {
     const messageText = err instanceof Error ? err.message : 'Unexpected server error';
@@ -171,6 +221,10 @@ app.post('/api/analyze', async (req, res) => {
           : 'Unable to complete AI analysis right now. Please try again or review the rule-based findings.',
     });
   }
+});
+
+app.all('/api/*', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
 });
 
 async function startServer() {

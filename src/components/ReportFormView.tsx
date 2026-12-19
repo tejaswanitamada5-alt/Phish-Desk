@@ -428,6 +428,8 @@ export function ReportFormView({
                   onClick={() => {
                     setScreenshotDataUrl(undefined);
                     setScreenshotName(undefined);
+                    setAiAnalysis(undefined);
+                    setAiError(null);
                     if (fileInputRef.current) fileInputRef.current.value = '';
                   }}
                   aria-label="Remove screenshot"

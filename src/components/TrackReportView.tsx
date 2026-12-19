@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Circle, Search } from 'lucide-react';
 import { LinkCluster, ScamReport } from '../types';
 import { formatShortDate, statusLabel } from '../utils/format';
@@ -26,6 +26,13 @@ export function TrackReportView({
   const [selectedId, setSelectedId] = useState<string>(
     initialSelectedId || reports[0]?.id || ''
   );
+
+  useEffect(() => {
+    if (initialSelectedId) {
+      setSelectedId(initialSelectedId);
+      setQueryText(initialSelectedId);
+    }
+  }, [initialSelectedId]);
 
   const filtered = useMemo(() => {
     const q = queryText.trim().toLowerCase();
@@ -247,6 +254,24 @@ export function TrackReportView({
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+
+              {activeReport.aiAnalysis && (
+                <div className="pt-4 border-t border-[#E2E6EC] space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-[#0F172A]">AI-Assisted Analysis</h3>
+                    <VerdictText verdict={activeReport.aiAnalysis.suggestedVerdict} />
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#334155]">
+                    {activeReport.aiAnalysis.summary}
+                  </p>
+                  {activeReport.aiAnalysis.tactics.length > 0 && (
+                    <p className="text-xs text-[#64748B]">
+                      <strong className="text-[#0F172A]">Tactics:</strong>{' '}
+                      {activeReport.aiAnalysis.tactics.join(' · ')}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
