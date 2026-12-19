@@ -1,0 +1,6 @@
+{
+  "name": "Phish Desk",
+  "description": "Campus scam reporting platform to submit suspicious messages, explain warning signs, group duplicate links, issue reviewer verdicts, track reports, and alert students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
